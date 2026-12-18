@@ -1,0 +1,8 @@
+# Not part of the deployed site
+shots/
+docs/
+.github/
+.vercelignore
+README.md
+.gitignore
+.git/
