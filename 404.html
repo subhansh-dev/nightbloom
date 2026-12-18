@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 — path grew over · NIGHTBLOOM</title>
+<meta name="description" content="This path grew over. Nothing here but dust.">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--bone);
+    font-family: var(--mono); font-size: 14px;
+    display: grid; place-items: center; text-align: center;
+    padding: 2rem;
+  }
+  .wrap { max-width: 46rem; }
+  pre {
+    font-family: var(--mono); font-size: clamp(5px, 1.35vw, 11px);
+    line-height: 1.18; color: var(--bone);
+    text-shadow: 0 0 12px rgba(237,230,214,.35);
+    margin: 0 auto 2.2rem; user-select: none;
+  }
+  .code {
+    font-size: clamp(3rem, 10vw, 6rem); letter-spacing: .12em;
+    color: var(--lotus);
+    text-shadow: 0 0 26px rgba(255,143,163,.5);
+    margin: 0;
+  }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.5rem, 4vw, 2.2rem); margin: .6rem 0 .4rem; }
+  p { color: color-mix(in srgb, var(--bone) 70%, transparent); line-height: 1.7; margin: 0 auto 1.6rem; max-width: 34rem; }
+  .row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  a.btn {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--bone); text-decoration: none;
+    border: 1px solid color-mix(in srgb, var(--bone) 30%, transparent);
+    padding: .8em 1.6em; transition: border-color .3s, background .3s, box-shadow .3s;
+  }
+  a.btn:hover, a.btn:focus-visible {
+    border-color: var(--moonflower); color: var(--moonflower);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--moonflower) 45%, transparent);
+    outline: none;
+  }
+  a.btn--ghost { border-color: transparent; color: color-mix(in srgb, var(--bone) 55%, transparent); }
+  a.btn--ghost:hover { color: var(--bone); border-color: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: .4em; }
+  footer { margin-top: 2.6rem; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: color-mix(in srgb, var(--bone) 38%, transparent); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <pre aria-hidden="true">
+        . * .                .                    . * .           *
+   *          _______              *        _______                .
+         .   / . * . \      .            / . * . \        *
+    _________/_________\________   ______/_________\___________
+   /  .  *  /|  LOTUS  |   .    \ /   *  /  .  *  \  .    *    \
+  /________/ |  grows  |________\_______/  over    |__________\
+  \  *  .  \ |  here   |  . *   /  .    \________/   *   .    /
+   \________\|_________|_______/     *      .    \___________/
+       . *      .    *      .        . * .      .      *
+  </pre>
+  <p class="code">404</p>
+  <h1>This path grew over.</h1>
+  <p>Nothing here but dust — the page you wanted never took root,
+     or the wind carried it somewhere else. Follow the glow back
+     to the folder.</p>
+  <div class="row">
+    <a class="btn" href="./">← back to nightbloom</a>
+    <a class="btn btn--ghost" href="mailto:me@subhansh.dev">me@subhansh.dev</a>
+  </div>
+  <footer>NIGHTBLOOM · EST. MMXXI · TWO PEOPLE, ONE LAMP<p class="dim">design &amp; code — SUBHANSH</p></footer>
+</main>
+</body>
+</html>

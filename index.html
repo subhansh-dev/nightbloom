@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  NIGHTBLOOM — design rationale (5 lines)
+  1. CONCEPT:      THE ORB IS THE CURSOR — one glowing ASCII orb is the loader, the
+                  pointer, the light in the folder scene, and the companion in the world.
+  2. SIGNATURE:    A living glyph field where every character is physical — pushed
+                  aside by the orb, swirled in its wake, brightened by its light,
+                  springing home like dust settling.
+  3. NOVEL FEATURE:THE LISTENING FIELD — your motion composes the score. Cursor speed
+                  and scroll velocity drive a generative WebAudio drone and the field's
+                  breathing amplitude; hold still and the garden hushes to a near-silent
+                  pad. Plus the upgraded SEED → FLOWER: any typed word hashes into an
+                  L-system, grows a procedural ASCII flower, is planted for the session
+                  and travels via URL hash (#seed=word).
+  4. PALETTE:      Pure black #000, bone-white #EDE6D6, and ONE accent per species —
+                  lotus #FF8FA3 · foxglove #B47CFF · sunflower #FFB347 · moonflower
+                  #8FE8DF. Light glowing out of darkness; never a rainbow.
+  5. TYPE:         JetBrains Mono (UI/body, vendored woff2) + Instrument Serif italic
+                  (poetic captions), with display words built at runtime from a hand-set
+                  5×7 pixel font rendered as glyphs. One easing family: expo-out
+                  cubic-bezier(.16,1,.3,1). Ma — the black is allowed to breathe.
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="author" content="subhansh">
+<meta name="color-scheme" content="dark">
+<title>NIGHTBLOOM — interfaces grown from light, dust &amp; patience</title>
+<meta name="description" content="NIGHTBLOOM is a two-person studio building interfaces that behave like weather. An ASCII garden you can disturb, plant in, and fly through.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Ctext x='8' y='12' font-size='12' text-anchor='middle' fill='%23EDE6D6'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/folder.css">
+<link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/demon.css">
+</head>
+<body data-mode="loader" class="is-loading">
+
+<!-- ── live region for polite announcements (planting, mode changes) ──────── -->
+<div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- ── the single glyph canvas: field, folder, flowers, world, orb ────────── -->
+<canvas id="field" aria-hidden="true"></canvas>
+<!-- ── hidden WebGL buffer for the world (never shown; sampled to glyphs) ── -->
+<canvas id="gl3" aria-hidden="true" hidden></canvas>
+
+<noscript>
+  <div class="noscript">
+    <pre aria-hidden="true">
+          .-==++**++==-.
+       .-*#%%%%%%%%%%%%%%#*-.
+     -+#%%%    ✦      ✦    %%%#+-
+    +%%%   .::--==--::.        %%%+
+   +%%   -=#%%%%%%%%%%#=-       %%+
+   %%  .+%%%  .:....:.  %%%+.    %%
+   %% :*%%     .--.      %%*:    %%+
+   %% +%%    .' '. '.     %%+    %%
+   *%%%*    '  | |  '    *%%%*   %%
+   :%%#     |  | |  |     #%%:  .%%:
+     +%%%:. |  | |  |  .:%%%+  .%%:
+      '****-'  | |  |  '-****'  *%
+               | |  |
+            ~~~~~~~~~~~~~~~
+    </pre>
+    <h1>NIGHTBLOOM</h1>
+    <p>This garden grows in JavaScript — the glyph field, the flowers, the world
+       beneath the folder. Please enable JavaScript, or write to us the old way:</p>
+    <p><a href="mailto:me@subhansh.dev">me@subhansh.dev</a></p>
+  </div>
+</noscript>
+
+<!-- ══ LOADER ═══════════════════════════════════════════════════════════ -->
+<div id="loader" aria-label="Loading" role="status">
+  <div class="loader__brand">
+    <span class="loader__mark" aria-hidden="true">✦</span>
+    <span class="loader__name">NIGHTBLOOM</span>
+  </div>
+  <div class="loader__foot">
+    <div class="loader__progress" aria-hidden="true">
+      <span id="loadBar" class="loader__bar"><i></i></span>
+      <span id="loadPct" class="loader__pct">00</span>
+    </div>
+    <p id="loadLine" class="loader__line">igniting the orb…</p>
+    <button id="skipIntro" class="btn btn--ghost loader__skip" type="button">
+      skip intro <span aria-hidden="true">↧</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══ HEADER ═══════════════════════════════════════════════════════════ -->
+<header id="top" class="top" hidden>
+  <a class="top__brand" href="#top" data-magnetic aria-label="NIGHTBLOOM, back to top">
+    <span class="top__mark" aria-hidden="true">✦</span>
+    <span class="top__word">NIGHTBLOOM</span>
+  </a>
+  <nav class="top__nav" aria-label="Primary">
+    <button id="soundBtn" class="btn btn--chip" type="button"
+            aria-pressed="false" aria-label="Sound is off. Turn ambient sound on.">
+      <span class="btn__glyph" aria-hidden="true">♪</span><span id="soundState">sound&nbsp;off</span>
+    </button>
+    <button id="modeBtn" class="btn btn--chip btn--accent" type="button"
+            aria-label="Enter the World, an explorable ASCII sky. Shortcut: Tab.">
+      <span class="btn__glyph" aria-hidden="true">⇥</span><span id="modeState">the&nbsp;world</span>
+    </button>
+  </nav>
+</header>
+
+<!-- ══ FOLDER MODE — scroll narrative ═══════════════════════════════════ -->
+<main id="scroller">
+
+  <!-- dust field portraits — the studio photos as Gather 聚 particle reliefs.
+       Each one is a live grain canvas: move to part the dust, click to ripple it.
+       (dust art made with Gather · 聚 by DAO — credited in the footer) -->
+  <div class="dust-gal" aria-hidden="true">
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/tokyo.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/cigs.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/flax.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/anime.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/flowerA.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/flowerB.webp"></canvas></span>
+    <span class="dust-gal__p"><canvas class="dust-gal__c" data-src="img/dust/flowerC.webp"></canvas></span>
+  </div>
+
+  <!-- hero -->
+  <section class="panel panel--hero" id="hero" aria-labelledby="heroTag">
+    <div class="hero__stack">
+      <p class="micro hero__kicker"><span class="tick" aria-hidden="true">▍</span> a studio of two · est. mmxxi</p>
+      <!-- display word is drawn as runtime ASCII lettering on the canvas -->
+      <div class="hero__word" aria-hidden="true" data-word="NIGHTBLOOM"></div>
+      <h1 id="heroTag" class="serif hero__tag">
+        Interfaces grown from light, dust <em>&amp;</em> patience.
+      </h1>
+      <p class="hero__meta mono">
+        <span class="dim">a</span> NIGHTBLOOM <span class="dim">production ·</span>
+        <span class="dim">est. 2021 · two people, one lamp</span>
+      </p>
+    </div>
+    <div class="hero__hint" id="heroHint">
+      <span class="hero__hintline" aria-hidden="true"></span>
+      <p class="micro">scroll to open the folder — <em class="serif">move to stir the dust</em></p>
+    </div>
+  </section>
+
+  <!-- folder opening beat: pure narrative space, the canvas performs here -->
+  <section class="panel panel--open" aria-hidden="true">
+    <p class="open__caption serif">the archive exhales</p>
+  </section>
+
+  <!-- ── 1 · LOTUS ─────────────────────────────────────────────────────── -->
+  <section class="panel panel--section" id="lotus" data-species="lotus" aria-labelledby="lotusTitle">
+    <div class="section__index micro" aria-hidden="true">01 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#FF8FA3"></span> nelumbo nucifera · petal-pink</p>
+      <h2 id="lotusTitle" class="section__title" data-type="STILL WATER">STILL WATER</h2>
+      <p class="section__lead serif">who we are</p>
+      <p class="section__copy">
+        NIGHTBLOOM is a two-person studio in the habit of building interfaces that
+        behave like weather. We draw with glyphs because constraint keeps a design
+        honest — if one character can't carry the shape, the idea wasn't clear enough.
+        Everything here was grown, not assembled.
+      </p>
+      <a class="link" href="#foxglove" data-magnetic><span>next: signal</span> <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <!-- ── 2 · FOXGLOVE ──────────────────────────────────────────────────── -->
+  <section class="panel panel--section" id="foxglove" data-species="foxglove" aria-labelledby="foxTitle">
+    <div class="section__index micro" aria-hidden="true">02 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#B47CFF"></span> digitalis purpurea · violet</p>
+      <h2 id="foxTitle" class="section__title" data-type="SIGNAL">SIGNAL</h2>
+      <p class="section__lead serif">selected work</p>
+      <p class="section__copy">
+        A wayfinding system for a night garden. A terminal that renders tides.
+        An archive that decays when nobody reads it. We ship small, strange,
+        finished things — on time, with the edges left visible. Ask us about
+        the one that hums.
+      </p>
+      <a class="link" href="#sunflower" data-magnetic><span>next: method</span> <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <!-- ── 3 · SUNFLOWER ─────────────────────────────────────────────────── -->
+  <section class="panel panel--section" id="sunflower" data-species="sunflower" aria-labelledby="sunTitle">
+    <div class="section__index micro" aria-hidden="true">03 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#FFB347"></span> helianthus annuus · amber</p>
+      <h2 id="sunTitle" class="section__title" data-type="METHOD">METHOD</h2>
+      <p class="section__lead serif">how the work is made</p>
+      <p class="section__copy">
+        We start in text: every screen is written as a paragraph before it is drawn.
+        Then we prototype in the real medium — glyphs, timing, sound — until the
+        thing has a pulse. Deadlines are treated as a material, not an obstacle.
+      </p>
+      <a class="link" href="#moonflower" data-magnetic><span>next: night shift</span> <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <!-- ── 4 · MOONFLOWER ────────────────────────────────────────────────── -->
+  <section class="panel panel--section" id="moonflower" data-species="moonflower" aria-labelledby="moonTitle">
+    <div class="section__index micro" aria-hidden="true">04 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#8FE8DF"></span> ipomoea alba · deep cyan</p>
+      <h2 id="moonTitle" class="section__title" data-type="NIGHT SHIFT">NIGHT SHIFT</h2>
+      <p class="section__lead serif">reach us after dark</p>
+      <p class="section__copy">
+        The studio answers after dark. Send a sentence, a sketch, or a problem you
+        can't name yet — we reply within two working days, usually with a drawing
+        attached. No decks. No discovery phase. One good call.
+      </p>
+      <a class="link link--big" href="mailto:me@subhansh.dev" data-magnetic>
+        <span>me@subhansh.dev</span> <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ── SCROLL SCENE 05 · RIVERSIDE (scrub-built willow + dust portrait) ─── -->
+  <section class="panel panel--section panel--scene" id="riverside" data-species="moonflower" aria-labelledby="riverTitle">
+    <div class="section__index micro" aria-hidden="true">05 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#8FE8DF"></span> salix babylonica · glyph, river, patience</p>
+      <h2 id="riverTitle" class="section__title" data-type="LONG AFTERNOON">LONG AFTERNOON</h2>
+      <p class="section__lead serif">an interlude</p>
+      <p class="section__copy">
+        Halfway down the page the studio takes a break: a willow grows in, a dust
+        portrait takes the old swing's spot, rings walk across the water. Your scroll is the playhead —
+        drag it back and the afternoon rewinds. Nothing here moves unless you do.
+      </p>
+      <p class="section__hint micro">scroll to sway it · scroll back to rewind</p>
+    </div>
+  </section>
+
+  <!-- ── SCROLL SCENE 06 · WILD ONES (the meadow, grown frame by frame) ──── -->
+  <section class="panel panel--section panel--scene" id="bloom" data-species="sunflower" aria-labelledby="bloomTitle">
+    <div class="section__index micro" aria-hidden="true">06 / 06</div>
+    <div class="section__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#FFB347"></span> field blend · seven stems, one scroll</p>
+      <h2 id="bloomTitle" class="section__title" data-type="WILD ONES">WILD ONES</h2>
+      <p class="section__lead serif">what scroll grows</p>
+      <p class="section__copy">
+        Seven flowers come into existence under your thumb — soil, stems, leaves,
+        buds, then petals opening in their own colors, one quantized frame at a
+        time. Keep scrolling and the meadow holds. Scroll up and it un-blooms.
+      </p>
+      <p class="section__hint micro">scroll = time · reverse to un-bloom</p>
+    </div>
+  </section>
+
+  <!-- ── SEED → FLOWER (novel generative planting) ─────────────────────── -->
+  <section class="panel panel--plant" id="plant" aria-labelledby="plantTitle">
+    <div class="plant__body">
+      <p class="section__species micro"><span class="swatch" style="--sw:#EDE6D6"></span> seed → l-system → flower</p>
+      <h2 id="plantTitle" class="section__title section__title--serif serif">Plant a word.</h2>
+      <p class="section__copy">
+        Type any word. Its letters hash into an L-system seed and grow a flower
+        nobody else will grow. It stays in this garden for the rest of your visit —
+        share the link and it grows in theirs too.
+      </p>
+      <form id="seedForm" class="seed" novalidate>
+        <label class="seed__label micro" for="seedInput">your seed</label>
+        <div class="seed__row">
+          <span class="seed__prompt" aria-hidden="true">garden&nbsp;❯</span>
+          <input id="seedInput" class="seed__input mono" type="text" name="seed"
+                 maxlength="18" autocomplete="off" spellcheck="false"
+                 placeholder="type a word…" aria-describedby="seedHelp"
+                 pattern="[A-Za-z0-9 _\-']{1,18}">
+          <button id="seedBtn" class="btn btn--solid" type="submit" disabled>plant</button>
+        </div>
+        <p id="seedHelp" class="seed__help micro">a–z · 1–18 letters · one flower per word</p>
+        <div class="seed__actions">
+          <button id="shareBtn" class="btn btn--ghost" type="button" disabled>
+            <span aria-hidden="true">⌁</span> share this flower
+          </button>
+          <p id="seedStatus" class="seed__status mono" role="status"></p>
+        </div>
+      </form>
+      <div id="gardenList" class="gardenlist" aria-label="Flowers planted this visit"></div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER / CONTACT ──────────────────────────────────────────────── -->
+  <footer class="panel panel--foot" id="contact">
+    <div class="foot__grid">
+      <div>
+        <p class="micro dim">[ CONTACT LINK ]</p>
+        <a class="link link--big" href="mailto:me@subhansh.dev" data-magnetic>
+          <span>me@subhansh.dev</span> <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="foot__meta mono dim">
+        <p>NIGHTBLOOM STUDIO · Gandhidham → everywhere</p>
+        <p>glyphs set in JetBrains Mono · captions in Instrument Serif</p>
+        <p>dust fields made with <a href="https://gather.be-of-dao.com/" target="_blank" rel="noopener noreferrer">Gather · 聚 by DAO</a></p>
+        <p>design &amp; code — <strong>SUBHANSH</strong></p>
+        <p>© <span id="year">2026</span> · grown in the dark, no trackers</p>
+      </div>
+      <button id="toTop" class="btn btn--ghost" type="button" data-magnetic>
+        <span aria-hidden="true">↑</span> back to the surface
+      </button>
+    </div>
+
+    <!-- ── THE TEMPTATION (do not) ─────────────────────────────────────── -->
+    <div class="tempt" id="tempt">
+      <p class="tempt__arrows tempt__arrows--top" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span><span>↓</span><span>↓</span></p>
+      <p class="tempt__arrows tempt__arrows--left" aria-hidden="true"><span>→</span><span>→</span><span>→</span></p>
+      <p class="tempt__arrows tempt__arrows--right" aria-hidden="true"><span>←</span><span>←</span><span>←</span></p>
+      <button id="temptBtn" class="tempt__btn" type="button" aria-describedby="temptHint">
+        <span class="af" aria-hidden="true"><i class="af__t">─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.</i><i class="af__b">─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.─.</i><i class="af__l">││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││</i><i class="af__r">││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││</i><i class="af__tl">┌</i><i class="af__tr">┐</i><i class="af__br">┘</i><i class="af__bl">└</i></span>
+        <span class="scratch__word">DO NOT CLICK ME</span>
+      </button>
+      <p class="tempt__arrows tempt__arrows--bottom" aria-hidden="true"><span>↑</span><span>↑</span></p>
+      <p class="tempt__hint micro" id="temptHint">seriously — the void is one click away</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ══ WORLD MODE HUD ═══════════════════════════════════════════════════ -->
+<div id="hud" class="hud" hidden>
+  <div class="hud__tl">
+    <span class="hud__chip"><span aria-hidden="true">✦</span> the world</span>
+    <span id="hudZone" class="hud__chip hud__chip--dim">above the lotus shoals</span>
+  </div>
+  <div class="hud__tr">
+    <button id="hudSound" class="btn btn--chip" type="button" aria-pressed="false"
+            aria-label="Sound is off. Turn ambient sound on.">
+      <span class="btn__glyph" aria-hidden="true">♪</span><span class="hud__soundState">off</span>
+    </button>
+    <button id="hudExit" class="btn btn--chip btn--accent" type="button"
+            aria-label="Return to the folder. Shortcut: Tab or Escape.">
+      <span class="btn__glyph" aria-hidden="true">⇤</span><span>folder</span>
+    </button>
+  </div>
+  <div id="hudStats" class="hud__stats mono" aria-hidden="true">ALT&nbsp;000&nbsp;&nbsp;VEL&nbsp;0.0&nbsp;&nbsp;ORB&nbsp;0/7</div>
+  <div id="hudHint" class="hud__hint micro">
+    <span class="hud__keys" aria-hidden="true">[W A S D]</span> fly ·
+    <span class="hud__keys" aria-hidden="true">[mouse]</span> look ·
+    <span class="hud__keys" aria-hidden="true">[space / ⇧]</span> rise &amp; sink ·
+    <span class="hud__keys" aria-hidden="true">[tab]</span> surface
+  </div>
+  <!-- touch controls -->
+  <div id="touchStick" class="touch touch--stick" aria-hidden="true">
+    <div class="touch__ring"><div class="touch__nub"></div></div>
+    <span class="touch__label micro">move</span>
+  </div>
+  <div id="touchLook" class="touch touch--look" aria-hidden="true"><span class="touch__label micro">look</span></div>
+  <div class="touch touch--lift" aria-hidden="true">
+    <button id="touchUp" class="btn btn--round" type="button" tabindex="-1">▲</button>
+    <button id="touchDown" class="btn btn--round" type="button" tabindex="-1">▼</button>
+  </div>
+</div>
+
+<!-- transition loading state (designed, shown during mode dives) -->
+<div id="trans" class="trans" hidden aria-hidden="true">
+  <div class="trans__glyphs mono"><span id="transGlyphs">· &nbsp; ✦ &nbsp; ·</span></div>
+  <div class="trans__line"><i id="transBar"></i></div>
+  <p id="transLabel" class="trans__label micro">diving…</p>
+</div>
+
+<!-- toast for share / seeds -->
+<div id="toast" class="toast mono" role="status" aria-live="polite" hidden></div>
+
+<div class="crt" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"><i></i></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

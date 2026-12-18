@@ -1,0 +1,93 @@
+/* ═══════════════════════════════════════════════════════════════════
+   tokens.css — the whole site speaks this vocabulary.
+   Palette is strict: black, bone, four accents. Nothing else glows.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrainsmono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrainsmono-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrainsmono-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("../fonts/instrumentserif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("../fonts/instrumentserif-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ── palette ─────────────────────────────────────────────────────── */
+  --ink:        #000000;
+  --bone:       #EDE6D6;
+  --bone-80:    rgba(237, 230, 214, .80);
+  --bone-55:    rgba(237, 230, 214, .55);
+  --bone-32:    rgba(237, 230, 214, .32);
+  --bone-16:    rgba(237, 230, 214, .16);
+  --bone-08:    rgba(237, 230, 214, .08);
+
+  --lotus:      #FF8FA3;   /* species 1 · petal-pink   */
+  --foxglove:   #B47CFF;   /* species 2 · violet       */
+  --sunflower:  #FFB347;   /* species 3 · amber        */
+  --moonflower: #8FE8DF;   /* species 4 · deep cyan    */
+
+  /* ── type ────────────────────────────────────────────────────────── */
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  /* deliberate scale — 1.25 ratio, anchored at 16px */
+  --t-micro:  0.6875rem;   /* 11px  labels, ticks        */
+  --t-small:  0.8125rem;   /* 13px  meta, buttons        */
+  --t-body:   0.9375rem;   /* 15px  body copy            */
+  --t-lead:   1.375rem;    /* 22px  serif leads          */
+  --t-title:  clamp(2rem, 4.5vw, 3.25rem);
+  --t-hero:   clamp(2.6rem, 9vw, 6.5rem);
+
+  --lh-tight: 1.12;
+  --lh-body:  1.72;
+  --track-micro: .18em;
+
+  /* ── motion: one family, expo-out, everywhere ────────────────────── */
+  --expo: cubic-bezier(.16, 1, .3, 1);
+  --expo-in: cubic-bezier(.7, 0, .84, 0);
+  --d-1: 180ms;    /* presses, ticks        */
+  --d-2: 320ms;    /* hovers, chips         */
+  --d-3: 640ms;    /* arrivals, typers      */
+  --d-4: 1100ms;   /* scene-level moves     */
+
+  /* ── space & structure ───────────────────────────────────────────── */
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --col: min(34rem, 88vw);
+  --hair: 1px solid var(--bone-16);
+  --radius: 2px;          /* almost none — this is a terminal */
+
+  --z-field: 1;
+  --z-ui: 10;
+  --z-hud: 20;
+  --z-loader: 40;
+  --z-trans: 50;
+  --z-toast: 60;
+}

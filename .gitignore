@@ -1,0 +1,7 @@
+# local verification screenshots — not part of the site
+shots/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
